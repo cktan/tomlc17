@@ -766,8 +766,18 @@ static bool datum_equiv(toml_datum_t a, toml_datum_t b) {
            0 == memcmp(a.u.str.ptr, b.u.str.ptr, a.u.str.len);
   case TOML_INT64:
     return a.u.int64 == b.u.int64;
-  case TOML_FP64:
-    return a.u.fp64 == b.u.fp64 || (isnan(a.u.fp64) && isnan(b.u.fp64));
+  case TOML_FP64: {
+    // Input-flushing modes (e.g. DAZ) make distinct subnormals compare equal.
+    // Compare encodings, preserving equivalence of signed zeros and all NaNs.
+    static_assert(sizeof(double) == sizeof(uint64_t), "double must be 64 bits");
+    uint64_t abits, bbits;
+    memcpy(&abits, &a.u.fp64, sizeof(a.u.fp64));
+    memcpy(&bbits, &b.u.fp64, sizeof(b.u.fp64));
+    uint64_t amag = abits & 0x7fffffffffffffffULL;
+    uint64_t bmag = bbits & 0x7fffffffffffffffULL;
+    return abits == bbits || (amag == 0 && bmag == 0) ||
+           (amag > 0x7ff0000000000000ULL && bmag > 0x7ff0000000000000ULL);
+  }
   case TOML_BOOLEAN:
     return !!a.u.boolean == !!b.u.boolean;
   case TOML_DATE:
