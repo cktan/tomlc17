@@ -2991,6 +2991,9 @@ static int scan_next(scanner_t *sp, bool keymode, token_t *tok) {
       [','] = TOK_COMMA, ['{'] = TOK_LBRACE, ['}'] = TOK_RBRACE};
 again:
   *tok = mktoken(sp, TOK_FIN);
+  // a string token is located at its opening quote
+  int lineno = tok->lineno;
+  int colno = tok->colno;
 
   int ch = S_GET();
   if (ch == TOK_FIN) {
@@ -3044,11 +3047,15 @@ again:
   case '"':
     sp->cur--;
     DO(scan_string(sp, tok));
+    tok->lineno = lineno;
+    tok->colno = colno;
     break;
 
   case '\'':
     sp->cur--;
     DO(scan_litstring(sp, tok));
+    tok->lineno = lineno;
+    tok->colno = colno;
     break;
 
   default:

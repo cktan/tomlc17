@@ -147,12 +147,47 @@ static void test_merge_array_of_tables_source(void) {
   toml_free(m);
 }
 
+static void check_pos(toml_datum_t d, int lineno, int colno) {
+  CHECK(d.lineno == lineno);
+  CHECK(d.colno == colno);
+}
+
+// A string is located at its opening quote.
+static void test_string_position(void) {
+  printf("Running test_string_position...\n");
+  const char *doc = "a = 1\n"
+                    "b = \"x\"\n"
+                    "c = \"\"\"\nfoo\"\"\"\n"
+                    "d = 'x'\n"
+                    "e = '''\r\nfoo'''\n"
+                    "f = \"\"\"foo\"\"\"\n"
+                    "g = [\"p\", 'q']\n"
+                    "[\"h\"]\n"
+                    "['i']\n";
+  toml_result_t r = toml_parse(doc, (int)strlen(doc));
+  CHECK(r.ok);
+  check_pos(toml_get(r.toptab, "a"), 1, 5);
+  check_pos(toml_get(r.toptab, "b"), 2, 5);
+  check_pos(toml_get(r.toptab, "c"), 3, 5);
+  check_pos(toml_get(r.toptab, "d"), 5, 5);
+  check_pos(toml_get(r.toptab, "e"), 6, 5);
+  check_pos(toml_get(r.toptab, "f"), 8, 5);
+  toml_datum_t g = toml_get(r.toptab, "g");
+  CHECK(g.type == TOML_ARRAY && g.u.arr.size == 2);
+  check_pos(g.u.arr.elem[0], 9, 6);
+  check_pos(g.u.arr.elem[1], 9, 11);
+  check_pos(toml_get(r.toptab, "h"), 10, 2);
+  check_pos(toml_get(r.toptab, "i"), 11, 2);
+  toml_free(r);
+}
+
 int main(void) {
   test_named_scalars();
   test_null_name();
   test_file_ex();
   test_merge_sources();
   test_merge_array_of_tables_source();
+  test_string_position();
   printf("OK\n");
   return 0;
 }

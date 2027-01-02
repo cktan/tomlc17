@@ -92,6 +92,7 @@ struct toml_datum_t {
 - `flag`: Internal use only. Do not read or modify.
 - `lineno`: 1-based line number in the source document where this value appeared. Set to 0 for synthesized values.
 - `colno`: 1-based column number in the source document where this value appeared. Set to 0 for synthesized values.
+  For strings, `lineno` and `colno` give the position of the opening quote.
 - `source`: Name of the document this value came from (e.g. the filename), or
   `NULL` if no name was supplied. Copied into the result and preserved across
   `toml_merge`, so merged documents retain each entry's origin.
